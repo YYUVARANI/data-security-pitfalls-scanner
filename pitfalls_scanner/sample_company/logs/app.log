@@ -1,0 +1,4 @@
+2026-10-07 10:01 INFO login ok user=ravi
+2026-10-07 10:02 DEBUG login attempt user=admin password=admin123
+2026-10-07 10:05 INFO payment card 4111 1111 1111 1111 approved
+2026-10-07 10:06 ERROR request failed token=eyJhbGciOiJIUzI1NiJ9abc

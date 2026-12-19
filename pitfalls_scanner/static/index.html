@@ -1,0 +1,75 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Data Security Pitfalls Scanner</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;margin:0;background:#f4f6f9;color:#222}
+header{background:#0b3d3a;color:#fff;padding:16px 24px}
+header p{margin:4px 0 0;font-size:13px;opacity:.85}
+main{padding:20px 24px}
+.cards{display:flex;gap:14px;margin-bottom:16px}
+.card{flex:1;background:#fff;padding:14px;border-radius:6px;box-shadow:0 1px 4px #0002;text-align:center;font-size:14px}
+.card b{font-size:30px;display:block}
+.bar{margin-bottom:14px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.bar button,.bar select{padding:8px 12px;cursor:pointer}
+.bar input{padding:8px;width:260px}
+.cats{background:#fff;padding:12px 16px;border-radius:6px;box-shadow:0 1px 4px #0002;margin-bottom:16px;font-size:13px}
+.catrow{display:flex;align-items:center;margin:4px 0}.catrow span{width:230px}
+.catbar{background:#0b7a75;height:14px;border-radius:3px}
+table{width:100%;border-collapse:collapse;background:#fff;box-shadow:0 1px 4px #0002}
+th,td{padding:8px 10px;border-bottom:1px solid #eee;text-align:left;font-size:13px;vertical-align:top}
+th{background:#e8ecf2}
+.pill{padding:2px 8px;border-radius:10px;color:#fff;font-size:12px}
+.Critical{background:#c62828}.High{background:#ef6c00}.Medium{background:#f9a825}.Low{background:#2e7d32}
+td button{padding:3px 7px;margin-right:3px;cursor:pointer}
+small{color:#555}
+pre{background:#fff;padding:14px;white-space:pre-wrap;box-shadow:0 1px 4px #0002}
+.done{opacity:.45}
+</style></head><body>
+<header><h2 style="margin:0">Data Security Common Pitfalls Scanner</h2>
+<p>Finds hard-coded secrets, plain-text sensitive data, weak passwords, insecure settings and outdated software, then ranks them by risk</p></header>
+<main>
+<div class="cards">
+<div class="card"><b id="c-posture">-</b>Security posture (0-100)</div>
+<div class="card"><b id="c-grade">-</b>Grade</div>
+<div class="card"><b id="c-open" style="color:#ef6c00">0</b>Open findings</div>
+<div class="card"><b id="c-crit" style="color:#c62828">0</b>Critical open</div>
+<div class="card"><b id="c-files">0</b>Files scanned</div></div>
+<div class="bar">
+<input id="path" placeholder="Folder to scan (blank = sample_company)">
+<button onclick="load()">&#128269; Scan</button>
+<select id="sev" onchange="render()"><option value="">All severities</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select>
+<button onclick="show('/api/report')">Generate Report</button>
+<button onclick="show('/api/export')">Export Intel (JSON)</button>
+<button onclick="reset()">Reset Demo</button></div>
+<div class="cats"><b>Open findings by pitfall</b><div id="cats"></div></div>
+<table><thead><tr><th>Risk</th><th>Severity</th><th>Pitfall</th><th>Where</th><th>Evidence (masked)</th><th>MITRE ATT&amp;CK</th><th>How to fix</th><th>Status</th><th>Action</th></tr></thead><tbody id="rows"></tbody></table>
+<h3>Output</h3><pre id="out">Click "Generate Report" or "Export Intel (JSON)".</pre>
+</main>
+<script>
+let DATA=null;
+const q=()=>encodeURIComponent(document.getElementById('path').value.trim());
+async function load(){
+  const r=await fetch('/api/scan?path='+q()); const d=await r.json();
+  if(d.error){alert(d.error);return;}
+  DATA=d; render();
+}
+function render(){
+  if(!DATA)return; const s=DATA.summary, sev=document.getElementById('sev').value;
+  document.getElementById('c-posture').textContent=s.posture;
+  document.getElementById('c-grade').textContent=s.grade;
+  document.getElementById('c-open').textContent=s.open;
+  document.getElementById('c-crit').textContent=s.critical_open;
+  document.getElementById('c-files').textContent=s.files_scanned;
+  const mx=Math.max(1,...Object.values(s.by_category));
+  document.getElementById('cats').innerHTML=Object.entries(s.by_category).map(([c,n])=>
+    `<div class="catrow"><span>${c}</span><div class="catbar" style="width:${n/mx*260}px"></div>&nbsp;${n}</div>`).join('')||'No open findings';
+  document.getElementById('rows').innerHTML=DATA.findings.filter(f=>!sev||f.severity===sev).map(f=>`<tr class="${f.status!=='Open'?'done':''}">
+  <td><b>${f.score}</b></td><td><span class="pill ${f.severity}">${f.severity}</span></td>
+  <td><b>${f.title}</b><br><small>${f.category}</small></td>
+  <td>${f.file}<br><small>line ${f.line}</small></td><td><code>${f.evidence}</code></td>
+  <td><small>${f.mitre}</small></td><td><small>${f.fix}</small></td><td>${f.status}</td>
+  <td><button onclick="st('${f.id}','Fixed')">Fixed</button><button onclick="st('${f.id}','Accepted risk')">Accept</button></td></tr>`).join('');
+}
+async function st(id,status){await fetch('/api/status',{method:'POST',body:JSON.stringify({id,status})});load();}
+async function reset(){await fetch('/api/reset',{method:'POST',body:'{}'});load();}
+async function show(u){const r=await fetch(u+'?path='+q());document.getElementById('out').textContent=await r.text();}
+load();
+</script></body></html>

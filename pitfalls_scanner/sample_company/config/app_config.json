@@ -1,0 +1,22 @@
+{
+  "app": {
+    "name": "CompanyERP",
+    "debug": true,
+    "tls_enabled": false
+  },
+  "security": {
+    "mfa_enabled": false,
+    "password_min_length": 6,
+    "session_timeout_minutes": 480,
+    "all_users_admin": true,
+    "logging_enabled": false
+  },
+  "storage": {
+    "encryption_at_rest": false,
+    "backup_enabled": false,
+    "public_access": true
+  },
+  "database": {
+    "admin_password": "root123"
+  }
+}

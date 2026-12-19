@@ -1,0 +1,7 @@
+{
+  "software": [
+    {"name": "OpenSSL", "version": "1.0.2", "min_safe": "3.0.0"},
+    {"name": "Apache", "version": "2.4.41", "min_safe": "2.4.58"},
+    {"name": "Python", "version": "3.12.1", "min_safe": "3.11.0"}
+  ]
+}
